@@ -12,6 +12,7 @@ Features:
 
 from __future__ import annotations
 
+import argparse
 import copy
 import math
 import time
@@ -82,7 +83,17 @@ def update_ema(ema_model: torch.nn.Module, model: torch.nn.Module, decay: float)
             ema_p.data.mul_(decay).add_(p.data, alpha=1.0 - decay)
 
 
-def train(cfg: Config) -> None:
+def train(
+    cfg: Config,
+    resume_ckpt: Path | None = None,
+    epochs_override: int | None = None,
+    lr_override: float | None = None,
+) -> None:
+    if epochs_override is not None:
+        cfg.epochs = epochs_override
+    if lr_override is not None:
+        cfg.lr = lr_override
+
     device = torch.device(
         "mps" if torch.backends.mps.is_available()
         else ("cuda" if torch.cuda.is_available() else "cpu")
@@ -125,6 +136,12 @@ def train(cfg: Config) -> None:
         max_label_len=cfg.max_label_len,
         dropout=cfg.dropout,
     ).to(device)
+
+    if resume_ckpt is not None:
+        ckpt = torch.load(resume_ckpt, map_location=device, weights_only=False)
+        model.load_state_dict(ckpt["model_state"])
+        print(f"Resumed weights from {resume_ckpt} for fine-tuning ({cfg.epochs} epochs, lr={cfg.lr:.1e})")
+
     ema_model = copy.deepcopy(model).eval()
 
     n_params = sum(p.numel() for p in model.parameters())
@@ -174,8 +191,8 @@ def train(cfg: Config) -> None:
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             optimizer.step()
 
-            # Warmup EMA decay in early epochs for faster early adaptation
-            decay = min(cfg.ema_decay, (1.0 + epoch) / (10.0 + epoch))
+            # Warmup EMA decay in early epochs (skip warmup when fine-tuning)
+            decay = cfg.ema_decay if resume_ckpt is not None else min(cfg.ema_decay, (1.0 + epoch) / (10.0 + epoch))
             update_ema(ema_model, model, decay)
 
             epoch_loss += loss.item()
@@ -196,10 +213,11 @@ def train(cfg: Config) -> None:
             )
 
         if epoch in (20, 60, 110, 160, cfg.epochs):
+            tag = f"finetune_epoch_{epoch:03d}" if resume_ckpt is not None else f"samples_epoch_{epoch:03d}"
             save_sample_grid(
                 ema_model,
                 device,
-                cfg.out_dir / f"samples_epoch_{epoch:03d}.png",
+                cfg.out_dir / f"{tag}.png",
                 img_size=cfg.img_size,
                 steps=cfg.sample_steps,
                 cfg_scale=cfg.cfg_scale,
@@ -238,4 +256,9 @@ def train(cfg: Config) -> None:
 
 
 if __name__ == "__main__":
-    train(Config())
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--resume", type=Path, default=None, help="Path to checkpoint for fine-tuning")
+    parser.add_argument("--epochs", type=int, default=None, help="Override number of epochs")
+    parser.add_argument("--lr", type=float, default=None, help="Override learning rate")
+    args = parser.parse_args()
+    train(Config(), resume_ckpt=args.resume, epochs_override=args.epochs, lr_override=args.lr)

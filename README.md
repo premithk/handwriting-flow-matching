@@ -1,6 +1,8 @@
 # Type-to-My-Handwriting — Conditional Flow Matching from Scratch in PyTorch
 
-A lightweight (**3.43M-parameter**) **Conditional Flow Matching (Rectified Flow / OT-CFM)** generative model built 100% from scratch in PyTorch and trained on **1,534 crops of my own Kindle handwritten notes** on an Apple M1 Pro (MPS) in **45 minutes**.
+A lightweight (**3.43M-parameter**) **Conditional Flow Matching (Rectified Flow / OT-CFM)** generative model built 100% from scratch in PyTorch and trained on **1,524 crops of my own Kindle Scribe handwritten notes** on an Apple M1 Pro (MPS) in **45 minutes**.
+
+> **Privacy note:** Personal handwriting data and trained model weights (`.pt` / `.onnx`) are intentionally excluded from this repository. The full training pipeline, ONNX exporter (`export_onnx.py`), and 100% client-side WebGPU/WASM web app (`docs/`) are included so you can train and run it on your own handwriting.
 
 Unlike a static font, every single character and bigram is sampled fresh from Gaussian noise along a learned optimal-transport ODE trajectory—so **no two instances of the same letter ever look identical**.
 

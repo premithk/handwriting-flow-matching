@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Type-to-My-Handwriting — In-Browser Flow Matching (PyTorch + WebGPU)</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.webgpu.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1>Type-to-My-Handwriting</h1>
+        <p class="subtitle">
+          3.43M-param Conditional Flow Matching UNet trained on my Kindle Scribe notes — running
+          <strong>100% locally in your browser</strong>.
+        </p>
+      </div>
+      <div class="badges">
+        <span id="backend-badge" class="badge badge-loading">Loading model (6.96 MB)...</span>
+        <a
+          class="badge badge-link"
+          href="https://github.com/premithk/handwriting-flow-matching"
+          target="_blank"
+          rel="noopener"
+        >GitHub &rarr;</a>
+      </div>
+    </header>
+
+    <main class="card">
+      <div class="input-section">
+        <div class="label-row">
+          <label for="text-input">Type anything (letters &amp; basic punctuation)</label>
+          <div class="presets">
+            <button type="button" class="chip" data-text="Hello from PyTorch! Every single letter is generated fresh from Gaussian noise.">PyTorch</button>
+            <button type="button" class="chip" data-text="machine learning from scratch&#10;machine learning from scratch&#10;machine learning from scratch">Variation Test</button>
+            <button type="button" class="chip" data-text="Trained on my Kindle Scribe notes and running right inside your browser with zero backend server.">Kindle Story</button>
+          </div>
+        </div>
+        <textarea
+          id="text-input"
+          rows="3"
+          maxlength="240"
+          placeholder="Type your text here..."
+        >Hello from PyTorch!</textarea>
+      </div>
+
+      <div class="controls">
+        <div class="control-group">
+          <label for="steps-slider">ODE Steps: <strong id="steps-val">12</strong></label>
+          <input id="steps-slider" type="range" min="8" max="25" value="12" />
+        </div>
+        <div class="control-group">
+          <label for="cfg-slider">CFG Scale: <strong id="cfg-val">3.2</strong></label>
+          <input id="cfg-slider" type="range" min="1.5" max="4.5" step="0.1" value="3.2" />
+        </div>
+        <div class="control-group">
+          <label>Ink Color</label>
+          <div class="swatches" id="ink-swatches">
+            <button type="button" class="swatch active" data-rgb="24,34,66" style="background:#182242" title="Blue-Black Gel"></button>
+            <button type="button" class="swatch" data-rgb="24,24,27" style="background:#18181b" title="Classic Black"></button>
+            <button type="button" class="swatch" data-rgb="29,78,216" style="background:#1d4ed8" title="Fountain Blue"></button>
+            <button type="button" class="swatch" data-rgb="92,58,33" style="background:#5c3a21" title="Sepia"></button>
+          </div>
+        </div>
+        <div class="control-group toggle-group">
+          <label class="checkbox-label">
+            <input id="lined-toggle" type="checkbox" checked />
+            <span>Lined paper</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="generate-btn" class="btn btn-primary" disabled>Generate Handwriting</button>
+        <button id="reseed-btn" class="btn btn-secondary" disabled>New Seed (Different Strokes)</button>
+        <button id="download-btn" class="btn btn-secondary" disabled>Download PNG</button>
+      </div>
+
+      <div class="progress-wrap" id="progress-wrap">
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+        <span id="status-text" class="status-text">Initializing ONNX Runtime Web...</span>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="paper-canvas" width="960" height="420"></canvas>
+      </div>
+    </main>
+
+    <footer class="footer">
+      Built from scratch in PyTorch (OT-CFM / Rectified Flow) &middot; Exported to FP16-weight ONNX (6.96 MB) &middot; Zero server cost
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

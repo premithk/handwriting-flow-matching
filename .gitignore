@@ -2,6 +2,7 @@ __pycache__/
 *.py[cod]
 .DS_Store
 checkpoints/*.pt
+*.onnx
 data/
 .venv/
 venv/
